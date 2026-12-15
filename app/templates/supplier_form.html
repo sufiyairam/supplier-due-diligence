@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit supplier' if supplier else 'Register supplier' }}{% endblock %}
+{% macro val(key) %}{{ data.get(key) if data else (supplier[key] if supplier else '') }}{% endmacro %}
+{% macro chk(key) %}{% if data %}{{ 'checked' if data.get(key) }}{% elif supplier %}{{ 'checked' if supplier[key] }}{% endif %}{% endmacro %}
+{% block content %}
+<div class="page-head"><div><h1>{{ 'Edit supplier' if supplier else 'Register new supplier' }}</h1>
+  <span class="muted">Registration details and document verification</span></div></div>
+
+{% if errors %}<ul class="errors">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+
+<form method="post" class="grid g2">
+  <div class="card">
+    <h2>Supplier details</h2>
+    <div class="field"><label>Supplier name *</label><input type="text" name="name" value="{{ val('name') }}" required></div>
+    <div class="field"><label>Registration number *</label><input type="text" name="registration_number" value="{{ val('registration_number') }}" required></div>
+    <div class="field"><label>Business category *</label>
+      <select name="category" required><option value="">Select…</option>
+        {% set cur = data.get('category') if data else (supplier.category if supplier else '') %}
+        {% for c in CATEGORIES %}<option {{ 'selected' if cur == c }}>{{ c }}</option>{% endfor %}</select></div>
+    <div class="field"><label>Location *</label><input type="text" name="location" value="{{ val('location') }}" placeholder="City, State" required></div>
+    <div class="field"><label>Contact person</label><input type="text" name="contact_person" value="{{ val('contact_person') }}"></div>
+    <div class="grid g2">
+      <div class="field"><label>Email</label><input type="email" name="email" value="{{ val('email') }}"></div>
+      <div class="field"><label>Phone</label><input type="text" name="phone" value="{{ val('phone') }}"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Document verification</h2>
+    <p class="muted small">Tick each item that has been submitted and checked.</p>
+    <div class="checks">
+      <label><input type="checkbox" name="business_registration_valid" {{ chk('business_registration_valid') }}>
+        <span>Business registration verified as valid <span class="tag">Mandatory</span></span></label>
+      <label><input type="checkbox" name="gst_submitted" {{ chk('gst_submitted') }}>
+        <span>GST registration submitted <span class="tag">Mandatory</span></span></label>
+      <label><input type="checkbox" name="license_submitted" {{ chk('license_submitted') }}>
+        <span>Business licence submitted <span class="tag">Mandatory</span></span></label>
+      <label><input type="checkbox" name="quality_cert_submitted" {{ chk('quality_cert_submitted') }}>
+        <span>Quality certification — ISO 9001 / IATF 16949 <span class="tag">Mandatory</span></span></label>
+      <label><input type="checkbox" name="env_cert_submitted" {{ chk('env_cert_submitted') }}>
+        <span>Environmental certification — ISO 14001 <span class="muted small">(optional)</span></span></label>
+    </div>
+  </div>
+
+  <div style="grid-column: 1 / -1; display:flex; gap:.6rem">
+    <button class="btn">{{ 'Save changes' if supplier else 'Register & continue to assessment' }}</button>
+    <a class="btn secondary" href="{{ '/suppliers/%d'|format(supplier.id) if supplier else '/suppliers' }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

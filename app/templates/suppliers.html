@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Suppliers{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Suppliers</h1><span class="muted">{{ suppliers|length }} result{{ '' if suppliers|length == 1 else 's' }}</span></div>
+  <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+    <a class="btn secondary" href="/export?q={{ filters.q|urlencode }}&category={{ filters.category|urlencode }}&risk={{ filters.risk|urlencode }}&status={{ filters.status|urlencode }}">⬇ Export results</a>
+    <a class="btn secondary" href="/import">⬆ Import Excel</a>
+    <a class="btn" href="/suppliers/new">+ Register supplier</a>
+  </div>
+</div>
+
+<form class="card filters" method="get" action="/suppliers" style="margin-bottom:1rem">
+  <div><label>Search</label><input type="text" name="q" value="{{ filters.q }}" placeholder="Name, registration no., location"></div>
+  <div><label>Category</label><select name="category"><option value="">All</option>
+    {% for c in CATEGORIES %}<option {{ 'selected' if filters.category == c }}>{{ c }}</option>{% endfor %}</select></div>
+  <div><label>Risk level</label><select name="risk"><option value="">All</option>
+    {% for r in RISK_LEVELS %}<option {{ 'selected' if filters.risk == r }}>{{ r }}</option>{% endfor %}</select></div>
+  <div><label>Approval status</label><select name="status"><option value="">All</option>
+    {% for st in STATUSES %}<option {{ 'selected' if filters.status == st }}>{{ st }}</option>{% endfor %}</select></div>
+  <div style="display:flex;gap:.4rem"><button class="btn">Filter</button><a class="btn secondary" href="/suppliers">Reset</a></div>
+</form>
+
+<div class="card"><div class="table-wrap"><table>
+  <thead><tr><th>Supplier</th><th>Reg. no.</th><th>Category</th><th>Risk</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for s in suppliers %}
+    <tr>
+      <td><a href="/suppliers/{{ s.id }}"><strong>{{ s.name }}</strong></a><div class="muted small">{{ s.location }}</div></td>
+      <td class="small">{{ s.registration_number }}</td>
+      <td>{{ s.category }}</td>
+      <td><span class="badge {{ s.risk_level|slug }}">{{ s.risk_level }}{% if s.risk_score is not none %} · {{ s.risk_score }}{% endif %}</span></td>
+      <td><span class="badge {{ s.approval_status|slug }}">{{ s.approval_status }}</span></td>
+      <td><a class="btn sm secondary" href="/suppliers/{{ s.id }}">View</a></td>
+    </tr>
+  {% else %}<tr><td colspan="6" class="muted">No suppliers match these filters.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% endblock %}

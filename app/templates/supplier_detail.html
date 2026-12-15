@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}{{ s.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ s.name }}</h1>
+    <span class="badge {{ s.risk_level|slug }}">{{ s.risk_level }}{% if s.risk_level != 'Not Assessed' %} Risk{% endif %}</span>
+    <span class="badge {{ s.approval_status|slug }}">{{ s.approval_status }}</span>
+  </div>
+  <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+    <a class="btn secondary" href="/suppliers/{{ s.id }}/edit">Edit details &amp; documents</a>
+    <a class="btn" href="/suppliers/{{ s.id }}/assess">{{ 'Re-assess' if s.is_assessed else 'Assess supplier' }}</a>
+    {% if user.role == 'admin' %}
+    <form method="post" action="/suppliers/{{ s.id }}/delete" onsubmit="return confirm('Delete this supplier permanently?')">
+      <button class="btn danger">Delete</button></form>{% endif %}
+  </div>
+</div>
+
+<div class="grid g2" style="margin-bottom:1rem">
+  <div class="card">
+    <h2>Supplier details</h2>
+    <dl class="kv">
+      <dt>Registration no.</dt><dd>{{ s.registration_number }}</dd>
+      <dt>Category</dt><dd>{{ s.category }}</dd>
+      <dt>Location</dt><dd>{{ s.location }}</dd>
+      <dt>Contact</dt><dd>{{ s.contact_person or '—' }}</dd>
+      <dt>Email</dt><dd>{{ s.email or '—' }}</dd>
+      <dt>Phone</dt><dd>{{ s.phone or '—' }}</dd>
+      <dt>Registered</dt><dd>{{ s.created_at.strftime('%d %b %Y') }}{% if s.created_by %} by {{ s.created_by }}{% endif %}</dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h2>Document verification</h2>
+    {% macro doc(label, ok, mandatory=True) %}
+      <div class="doc"><span>{{ label }}{% if mandatory %} <span class="tag">Mandatory</span>{% endif %}</span>
+        {% if ok %}<span class="yes">✔ Submitted</span>{% elif mandatory %}<span class="no">✘ Missing</span>{% else %}<span class="opt">— Not submitted</span>{% endif %}</div>
+    {% endmacro %}
+    {{ doc('Business registration verified', s.business_registration_valid) }}
+    {{ doc('GST registration', s.gst_submitted) }}
+    {{ doc('Business licence', s.license_submitted) }}
+    {{ doc('Quality cert. (ISO 9001 / IATF 16949)', s.quality_cert_submitted) }}
+    {{ doc('Environmental cert. (ISO 14001)', s.env_cert_submitted, False) }}
+  </div>
+</div>
+
+<div class="grid g2" style="margin-bottom:1rem">
+  <div class="card">
+    <h2>Assessment</h2>
+    {% if s.is_assessed %}
+    <dl class="kv">
+      <dt>On-time delivery</dt><dd>{{ '%g'|format(s.delivery_on_time_pct) }}%</dd>
+      <dt>Quality rating</dt><dd>{{ s.quality_rating }} / 5</dd>
+      <dt>Quality complaints</dt><dd>{{ s.quality_complaints }}</dd>
+      <dt>Financial stability</dt><dd>{{ s.financial_stability }}</dd>
+      <dt>Compliance</dt><dd>{{ s.compliance_status }}</dd>
+      <dt>Assessed</dt><dd>{{ s.assessed_at.strftime('%d %b %Y, %H:%M') }} by {{ s.assessed_by }}</dd>
+      {% if s.assessment_notes %}<dt>Notes</dt><dd>{{ s.assessment_notes }}</dd>{% endif %}
+    </dl>
+    {% else %}
+    <p class="muted">Not assessed yet. Capture delivery capability, quality, financial stability and compliance to generate a risk classification.</p>
+    <a class="btn" href="/suppliers/{{ s.id }}/assess">Start assessment</a>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>AI risk classification</h2>
+    {% if s.is_assessed %}
+      <div class="score-wrap">
+        <div class="score-circle {{ s.risk_level|slug }}">{{ s.risk_score }}</div>
+        <div><span class="badge {{ s.risk_level|slug }}" style="font-size:1rem">{{ s.risk_level }} Risk</span>
+          <div class="muted small">Risk score out of 100 (lower is better)</div></div>
+      </div>
+      {% for f in exp.flags %}<div class="flagbox">⚠ {{ f }}</div>{% endfor %}
+      <div class="explain"><strong>Why this rating?</strong><br>{{ exp.summary }}</div>
+      <table>
+        <thead><tr><th>Factor</th><th>Finding</th><th style="text-align:right">Points</th></tr></thead>
+        <tbody>{% for f in exp.factors %}
+          <tr><td>{{ f.factor }}</td><td>{{ f.detail }}</td>
+            <td class="pts {{ 'up' if f.points > 0 else 'down' }}">{{ '+%d'|format(f.points) if f.points > 0 else f.points }}</td></tr>
+        {% endfor %}</tbody></table>
+      <p class="muted small" style="margin-bottom:0">Base score 20 + points above. Low &lt; 30 · Medium 30–59 · High ≥ 60. Any critical flag forces High Risk.</p>
+    {% else %}
+      <p class="muted">The risk engine runs automatically once the assessment is saved.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <h2>Approval decision</h2>
+    {% if s.decided_at %}
+      <p><span class="badge {{ s.approval_status|slug }}">{{ s.approval_status }}</span>
+        <span class="muted small">by {{ s.decided_by }} on {{ s.decided_at.strftime('%d %b %Y') }}</span></p>
+      {% if s.decision_note %}<p class="explain">{{ s.decision_note }}</p>{% endif %}
+    {% else %}<p class="muted">No decision recorded yet.</p>{% endif %}
+
+    {% if user.role == 'manager' %}
+    <form method="post" action="/suppliers/{{ s.id }}/decision">
+      <div class="field"><label>Decision note</label>
+        <textarea name="note" rows="3" placeholder="Required for rejection, document requests, and approving a High Risk supplier"></textarea></div>
+      <div class="decision-actions">
+        <button class="btn success" name="action" value="approve" {{ 'disabled' if not s.is_assessed }}>Approve</button>
+        <button class="btn danger" name="action" value="reject">Reject</button>
+        <button class="btn warn" name="action" value="request_docs" type="submit">Request documents</button>
+      </div>
+      {% if not s.is_assessed %}<p class="muted small">Assess the supplier before approving.</p>{% endif %}
+    </form>
+    {% else %}<p class="muted small">Only procurement managers can approve, reject or request documents.</p>{% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Activity</h2>
+    <ul class="timeline">
+      {% for l in s.logs %}
+      <li><strong>{{ l.action }}</strong> <span class="muted small">· {{ l.user_name }} · {{ l.created_at.strftime('%d %b %Y, %H:%M') }}</span>
+        {% if l.detail %}<div class="muted small">{{ l.detail }}</div>{% endif %}</li>
+      {% else %}<li class="muted">No activity yet.</li>{% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>User management</h1><span class="muted">Administrators and procurement managers</span></div></div>
+{% if errors %}<ul class="errors">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+<div class="grid g2">
+  <div class="card"><div class="table-wrap"><table>
+    <thead><tr><th>User</th><th>Role</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for u in users %}
+      <tr><td><strong>{{ u.full_name }}</strong><div class="muted small">{{ u.username }}</div></td>
+        <td>{{ u.role|capitalize }}</td>
+        <td><span class="badge {{ 'approved' if u.is_active else 'rejected' }}">{{ 'Active' if u.is_active else 'Deactivated' }}</span></td>
+        <td>{% if u.id != user.id %}<form method="post" action="/users/{{ u.id }}/toggle">
+          <button class="btn sm secondary">{{ 'Deactivate' if u.is_active else 'Activate' }}</button></form>{% endif %}</td></tr>
+    {% endfor %}</tbody></table></div></div>
+  <form method="post" action="/users" class="card">
+    <h2>Add user</h2>
+    <div class="field"><label>Full name</label><input type="text" name="full_name" value="{{ data.get('full_name','') }}" required></div>
+    <div class="field"><label>Username</label><input type="text" name="username" value="{{ data.get('username','') }}" required></div>
+    <div class="field"><label>Role</label><select name="role">
+      <option value="manager" {{ 'selected' if data.get('role') == 'manager' }}>Procurement manager</option>
+      <option value="admin" {{ 'selected' if data.get('role') == 'admin' }}>Administrator</option></select></div>
+    <div class="field"><label>Password (min 8 characters)</label><input type="password" name="password" required></div>
+    <button class="btn">Create user</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Dashboard</h1><span class="muted">Overview of supplier onboarding and risk</span></div>
+  <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+    <a class="btn secondary" href="/import">⬆ Update from Excel</a>
+    <a class="btn secondary" href="/export">⬇ Export to Excel</a>
+    <a class="btn" href="/suppliers/new">+ Register supplier</a>
+  </div>
+</div>
+
+<div class="grid g4" style="margin-bottom:1rem">
+  <a class="card stat" href="/suppliers" style="color:inherit;text-decoration:none"><div class="num">{{ stats.total }}</div><div class="lbl">Total suppliers</div></a>
+  <a class="card stat good" href="/suppliers?status=Approved" style="color:inherit;text-decoration:none"><div class="num">{{ stats.approved }}</div><div class="lbl">Approved suppliers</div></a>
+  <a class="card stat warn" href="/suppliers?status=Pending" style="color:inherit;text-decoration:none"><div class="num">{{ stats.pending }}</div><div class="lbl">Pending (awaiting decision / documents)</div></a>
+  <a class="card stat high" href="/suppliers?risk=High" style="color:inherit;text-decoration:none"><div class="num">{{ stats.high_risk }}</div><div class="lbl">High-risk suppliers</div></a>
+</div>
+
+<div class="grid g2" style="margin-bottom:1rem">
+  <div class="card">
+    <h2>Risk distribution</h2>
+    {% for lvl in RISK_LEVELS %}
+      {% set n = distribution[lvl] %}
+      <div class="bar-row"><span class="name">{{ lvl }}</span>
+        <div class="bar"><span class="{{ lvl|slug }}" style="width: {{ (n / stats.total * 100) if stats.total else 0 }}%"></span></div>
+        <strong>{{ n }}</strong></div>
+    {% endfor %}
+  </div>
+  <div class="card">
+    <h2>Suppliers by category</h2>
+    {% for cat, n in by_category %}
+      <div class="bar-row"><span class="name" style="width:150px">{{ cat }}</span>
+        <div class="bar"><span class="cat" style="width: {{ (n / stats.total * 100) if stats.total else 0 }}%"></span></div>
+        <strong>{{ n }}</strong></div>
+    {% else %}<p class="muted">No suppliers yet.</p>{% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <h2>Awaiting a decision</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Supplier</th><th>Category</th><th>Risk</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for s in needs_attention %}
+      <tr><td><a href="/suppliers/{{ s.id }}">{{ s.name }}</a><div class="muted small">{{ s.location }}</div></td>
+        <td>{{ s.category }}</td>
+        <td><span class="badge {{ s.risk_level|slug }}">{{ s.risk_level }}{% if s.risk_score is not none %} · {{ s.risk_score }}{% endif %}</span></td>
+        <td><span class="badge {{ s.approval_status|slug }}">{{ s.approval_status }}</span></td>
+        <td><a class="btn sm secondary" href="{{ '/suppliers/%d'|format(s.id) if s.is_assessed else '/suppliers/%d/assess'|format(s.id) }}">{{ 'Review' if s.is_assessed else 'Assess' }}</a></td></tr>
+    {% else %}<tr><td colspan="5" class="muted">Nothing pending — all caught up.</td></tr>{% endfor %}
+    </tbody></table></div>
+</div>
+{% endblock %}

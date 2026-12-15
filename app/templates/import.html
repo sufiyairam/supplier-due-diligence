@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Excel import / export{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Excel import / export</h1>
+    <span class="muted">Update the dashboard from a spreadsheet, or download it as Excel</span></div>
+  <a class="btn secondary" href="/dashboard">View dashboard</a>
+</div>
+
+{% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+
+{% if result %}
+<div class="card" style="margin-bottom:1rem">
+  <h2>Import complete</h2>
+  <div class="grid g4" style="margin-bottom:.75rem">
+    <div class="stat"><div class="num">{{ result.created }}</div><div class="lbl">New suppliers</div></div>
+    <div class="stat"><div class="num">{{ result.updated }}</div><div class="lbl">Updated suppliers</div></div>
+    <div class="stat"><div class="num">{{ result.assessed }}</div><div class="lbl">Risk-assessed</div></div>
+    <div class="stat {{ 'high' if result.errors }}"><div class="num">{{ result.errors|length }}</div><div class="lbl">Rows skipped (errors)</div></div>
+  </div>
+  <p class="muted small">{{ result.total }} row{{ '' if result.total == 1 else 's' }} read. The dashboard and risk levels are already updated.
+    {% if info and info.ignored %}Ignored unrecognised columns: {{ info.ignored|join(', ') }}.{% endif %}</p>
+  {% if result.errors %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Excel row</th><th>Supplier</th><th>Problem</th></tr></thead>
+    <tbody>{% for e in result.errors %}<tr><td>{{ e.row }}</td><td>{{ e.name }}</td><td>{{ e.message }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="muted small">Fix these rows in your file and upload it again — rows already imported are simply updated, not duplicated.</p>
+  {% endif %}
+  <a class="btn" href="/dashboard">Go to dashboard</a>
+  <a class="btn secondary" href="/suppliers">View suppliers</a>
+</div>
+{% endif %}
+
+<div class="grid g2">
+  <div class="card">
+    <h2>1. Upload an Excel file</h2>
+    <form method="post" action="/import" enctype="multipart/form-data">
+      <div class="field"><label>Excel workbook (.xlsx, max 2 MB)</label>
+        <input type="file" name="file" accept=".xlsx" required></div>
+      <button class="btn">Upload &amp; update dashboard</button>
+    </form>
+    <ul class="muted small" style="padding-left:1.1rem">
+      <li>Existing suppliers (same registration number) are <strong>updated</strong>; new ones are created.</li>
+      <li>Blank cells never overwrite existing data.</li>
+      <li>Fill all five assessment columns to run the risk engine automatically.</li>
+      <li>Risk level and approval status are never taken from the file — the engine and managers decide.</li>
+    </ul>
+    <a class="btn secondary" href="/import/template">⬇ Download Excel template</a>
+  </div>
+  <div class="card">
+    <h2>2. Download as Excel</h2>
+    <p class="muted">Exports every supplier with documents, assessment, risk score, approval status and the
+      risk explanation, plus a <em>Dashboard</em> sheet with the summary counts.</p>
+    <a class="btn" href="/export">⬇ Export all suppliers</a>
+    <p class="muted small" style="margin-top:1rem">To export only some suppliers, filter the Suppliers page first and use its Export button.
+      The exported file can be edited and uploaded back here.</p>
+  </div>
+</div>
+{% endblock %}
