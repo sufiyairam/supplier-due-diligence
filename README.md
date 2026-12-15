@@ -49,21 +49,7 @@ Demo logins (created automatically, together with 7 sample suppliers):
 Locally the data is stored in `supplier_risk.db` (SQLite). Delete the file to reset.
 Set `SEED_DEMO=0` to start without sample suppliers.
 
-## Deploy to Vercel
 
-Vercel's filesystem is temporary, so on Vercel the app falls back to a throw-away SQLite file in `/tmp`
-(data resets). For a real deployment use a free hosted Postgres (Neon or Supabase).
-
-1. **Create a Postgres database** (e.g. https://neon.tech) and copy its connection string.
-2. **Push the project to GitHub** (`git init && git add . && git commit -m "init"`, then push).
-3. On https://vercel.com → **Add New → Project** → import the repo. Framework preset: **Other**.
-4. Add **Environment Variables**:
-   - `DATABASE_URL` = your Postgres connection string
-   - `SECRET_KEY` = any long random string (e.g. `python -c "import secrets; print(secrets.token_hex(32))"`)
-   - optional: `ADMIN_PASSWORD`, `MANAGER_PASSWORD` to change the default demo passwords
-5. Click **Deploy**. Tables and demo users are created automatically on first request.
-
-Or with the CLI: `npm i -g vercel && vercel` then `vercel --prod` (add the env vars in the dashboard or with `vercel env add`).
 
 ## Project structure
 
